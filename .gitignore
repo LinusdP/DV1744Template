@@ -112,3 +112,9 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Maya-generated preview cache
+**/.mayaSwatches/
+
+# Local Unity AI Assistant state
+/ProjectSettings/Packages/com.unity.ai.assistant/Settings.json
