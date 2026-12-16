@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace DV1744.Editor
 {
@@ -55,6 +56,23 @@ namespace DV1744.Editor
                 || Quaternion.Angle(root.transform.localRotation, Quaternion.identity) > 0.1f
                 || (root.transform.localScale - Vector3.one).sqrMagnitude > 0.0001f)
                 report.Error("ROOT_TRANSFORM", "Prefabens rot ska ha position 0,0,0, rotation 0,0,0 och skala 1,1,1. Anpassa modellen under en stabil rot.");
+
+            CharacterController characterController = root.GetComponent<CharacterController>();
+            if (characterController == null)
+                report.Error("CHARACTER_CONTROLLER", "Lägg en Character Controller på prefabens rot.");
+            else if (!characterController.enabled)
+                report.Error("CHARACTER_CONTROLLER", "Character Controller på prefabens rot är avstängd.");
+            if (root.GetComponent<Rigidbody>() != null)
+                report.Error("RIGIDBODY", "Ta bort Rigidbody från prefabens rot. Kursmallen använder Character Controller.");
+
+            PlayerInput playerInput = root.GetComponent<PlayerInput>();
+            if (playerInput == null)
+                report.Error("PLAYER_INPUT", "Lägg Player Input på prefabens rot.");
+            else if (playerInput.actions == null)
+                report.Error("PLAYER_INPUT", "Tilldela CreatureActions till Player Inputs Actions-fält.");
+            else if (playerInput.actions.FindAction("Player/Move", false) == null
+                     || playerInput.actions.FindAction("Player/MakeSound", false) == null)
+                report.Error("PLAYER_INPUT", "Input Actions-resursen behöver Player/Move och Player/MakeSound.");
 
             CreatureBase[] creatures = root.GetComponentsInChildren<CreatureBase>(true);
             if (creatures.Length != 1 || creatures[0].gameObject != root)

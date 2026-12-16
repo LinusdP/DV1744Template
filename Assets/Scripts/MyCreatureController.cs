@@ -3,6 +3,7 @@ using UnityEngine.Events;
 using UnityEngine.InputSystem;
 
 [DisallowMultipleComponent]
+[RequireComponent(typeof(CharacterController), typeof(PlayerInput))]
 public class MyCreatureController : CreatureBase
 {
     [Header("Identity")]
@@ -19,6 +20,10 @@ public class MyCreatureController : CreatureBase
     [Range(0f, 1f)]
     [SerializeField] private float soundVolume = 0.7f;
 
+    [Header("Character Controller")]
+    [Tooltip("Negativ acceleration nedåt. Character Controller lägger inte på gravitation automatiskt.")]
+    [SerializeField] private float gravity = -20f;
+
     [Header("Extra reactions")]
     [Tooltip("Körs en gång när varelsen börjar röra sig, inte varje bildruta.")]
     [SerializeField] private UnityEvent onStartedMoving = new UnityEvent();
@@ -26,6 +31,11 @@ public class MyCreatureController : CreatureBase
     [SerializeField] private UnityEvent onMakeSound = new UnityEvent();
 
     private bool isMoving;
+    private PlayerInput playerInput;
+    private InputAction moveAction;
+    private InputAction makeSoundAction;
+    private InputAction interactAction;
+    private float verticalSpeed;
 
     public Animator Animator => animator;
     public string MovementParameter => movementParameter;
@@ -40,6 +50,23 @@ public class MyCreatureController : CreatureBase
     private void Awake()
     {
         FindLocalComponents();
+        playerInput = GetComponent<PlayerInput>();
+        ResolveInputActions();
+    }
+
+    private void OnEnable()
+    {
+        ResolveInputActions();
+        if (makeSoundAction != null)
+            makeSoundAction.performed += OnMakeSoundPerformed;
+    }
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        if (makeSoundAction != null)
+            makeSoundAction.performed -= OnMakeSoundPerformed;
+        verticalSpeed = 0f;
     }
 
     private void FindLocalComponents()
@@ -48,27 +75,50 @@ public class MyCreatureController : CreatureBase
         if (audioSource == null) audioSource = GetComponentInChildren<AudioSource>(true);
     }
 
+    private void ResolveInputActions()
+    {
+        if (playerInput == null) playerInput = GetComponent<PlayerInput>();
+        moveAction = playerInput != null && playerInput.actions != null
+            ? playerInput.actions.FindAction("Player/Move", false)
+            : null;
+        makeSoundAction = playerInput != null && playerInput.actions != null
+            ? playerInput.actions.FindAction("Player/MakeSound", false)
+            : null;
+        interactAction = playerInput != null && playerInput.actions != null
+            ? playerInput.actions.FindAction("Player/Interact", false)
+            : null;
+    }
+
     private void Update()
     {
-        // Automatisk styrning kan fortfarande anropa Walk, Idle och MakeSound.
-        if (!isPlayerControlled) return;
+        UpdatePickupTarget();
+        if (isPlayerControlled && interactAction != null && interactAction.WasPressedThisFrame())
+            Interact();
 
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard == null)
+        Vector2 input = isPlayerControlled && moveAction != null
+            ? moveAction.ReadValue<Vector2>()
+            : Vector2.zero;
+
+        if (Mathf.Abs(input.x) > 0.001f) Turn(input.x);
+
+        CharacterController controller = MovementController;
+        if (controller != null)
         {
-            Idle();
-            return;
+            if (controller.isGrounded && verticalSpeed < 0f)
+                verticalSpeed = -2f;
+            verticalSpeed += gravity * Time.deltaTime;
+
+            Vector3 movement = transform.forward * (input.y * moveSpeed);
+            movement.y = verticalSpeed;
+            controller.Move(movement * Time.deltaTime);
         }
 
-        float moveInput = (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f)
-                        - (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f);
-        float turnInput = (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f)
-                        - (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed ? 1f : 0f);
+        SetMoving(input.sqrMagnitude > 0.001f);
+    }
 
-        if (moveInput != 0f) MoveForward(moveInput);
-        if (turnInput != 0f) Turn(turnInput);
-        SetMoving(moveInput != 0f || turnInput != 0f);
-        if (keyboard.spaceKey.wasPressedThisFrame) MakeSound();
+    private void OnMakeSoundPerformed(InputAction.CallbackContext context)
+    {
+        if (isPlayerControlled) MakeSound();
     }
 
     public override string GetName() => creatureName?.Trim() ?? string.Empty;

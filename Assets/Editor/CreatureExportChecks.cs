@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace DV1744.Editor
 {
@@ -24,8 +25,10 @@ namespace DV1744.Editor
                 Directory.CreateDirectory(folder);
                 AssetDatabase.Refresh();
                 root = new GameObject("TestCreature");
+                root.AddComponent<CharacterController>();
                 GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 body.name = "Body";
+                UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
                 body.transform.SetParent(root.transform, false);
                 body.transform.localPosition = new Vector3(0f, 0.2f, 0f);
                 body.transform.localScale = new Vector3(0.5f, 0.4f, 0.8f);
@@ -49,6 +52,9 @@ namespace DV1744.Editor
                 WriteSilentWav(folder + "/Test.wav");
                 AssetDatabase.ImportAsset(folder + "/Test.wav", ImportAssetOptions.ForceSynchronousImport);
                 var creature = root.AddComponent<MyCreatureController>();
+                var playerInput = root.GetComponent<PlayerInput>();
+                playerInput.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Input/CreatureActions.inputactions");
+                playerInput.defaultActionMap = "Player";
                 creature.isPlayerControlled = false;
                 var serialized = new SerializedObject(creature);
                 serialized.FindProperty("favoriteFood").intValue = (int)FoodType.Banan;
@@ -70,13 +76,15 @@ namespace DV1744.Editor
                 CheckRejection(prefabPath, id, "SIZE", test => test.transform.Find("Body").localScale = new Vector3(2f, 0.4f, 0.8f));
                 CheckRejection(prefabPath, id, "SCENE_COMPONENT", test => test.AddComponent<Camera>());
                 CheckRejection(prefabPath, id, "ANIMATOR_PARAMETER", test => SetProperty(test, "movementParameter", property => property.stringValue = "missing"));
+                CheckRejection(prefabPath, id, "CHARACTER_CONTROLLER", test => test.GetComponent<CharacterController>().enabled = false);
+                CheckRejection(prefabPath, id, "RIGIDBODY", test => test.AddComponent<Rigidbody>());
                 Require(!CreatureValidator.Validate(prefab, "../bad").CanExport, "Ogiltigt student-ID ska stoppas.");
 
                 string output = Path.Combine(Path.GetTempPath(), id + ".unitypackage");
                 CreatureExportReport exported = CreaturePackageExporter.Export(prefab, id, output);
                 Require(File.Exists(output) && new FileInfo(output).Length > 0, "Exportpaketet skapas.");
                 Require(!exported.assetPaths.Any(path => path.Contains("/Editor/") || path.EndsWith(".unity")), "Exporten tar inte med editorverktyg eller scener.");
-                Debug.Log("CREATURE_EXPORT_CHECKS_PASSED: giltig export och 7 avvisningsfall. Paket för provimport: " + output);
+                Debug.Log("CREATURE_EXPORT_CHECKS_PASSED: giltig export och 9 avvisningsfall. Paket för provimport: " + output);
             }
             finally
             {

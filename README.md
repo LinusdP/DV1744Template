@@ -9,9 +9,11 @@ Arbetsversion. Utgår från det befintliga projektet DV1744 med Unity **6000.6.1
 3. Varelsen använder `MyCreatureController`, som ärver `CreatureBase` och därigenom implementerar `ICreature`.
 4. I Inspector: ange namn och favoritmat, koppla Animator, Audio Source och ett ljudklipp. Lägg till en Audio Source om modellen saknar en och stäng normalt av Play On Awake.
 5. Behåll `isDriving` som Movement Parameter för den befintliga RoboDachsAnimator. Idle och Drive är de befintliga klippen; `Walk()` anropar `Run()` och aktiverar rörelseläget.
-6. Play Mode: kör med WASD eller piltangenter och spela lätet med mellanslag. Stäng av Is Player Controlled för att prova Idle/Walk-knapparna i Inspector utan att tangentbordsstyrningen tar över.
+6. Play Mode: kör med WASD/piltangenter eller vänster styrspak. Spela lätet med mellanslag eller västra gamepadknappen. Titta med höger styrspak, eller håll höger musknapp och dra. Stäng av Is Player Controlled för att prova Idle/Walk-knapparna i Inspector utan att spelarens Input Actions tar över.
 
-Det gemensamma spelet kan använda `ICreature`. `Walk()` och `Idle()` ändrar animationstillstånd; `CreatureBase.MoveForward()` och `Turn()` sköter förflyttning när spelarkontrollern anropar dem. Arenan tar över genom att sätta `isPlayerControlled = false` och styra rotobjektet själv.
+Det gemensamma spelet kan använda `ICreature`. `Walk()` och `Idle()` ändrar animationstillstånd; `CreatureBase.MoveForward()` och `Turn()` sköter förflyttning när spelarkontrollern anropar dem. `MyCreatureController` läser `Player/Move` och `Player/MakeSound` från `Assets/Input/CreatureActions.inputactions`. `PlayerInput` byter automatiskt mellan kontrollschemana Keyboard&Mouse och Gamepad. Arenan tar över genom att sätta `isPlayerControlled = false` och styra rotobjektet själv.
+
+Rotobjektet använder `CharacterController`, inte `Rigidbody`. Unitys Character Controller lägger inte på gravitation automatiskt, så `MyCreatureController` gör det i kod och flyttar kapseln med `CharacterController.Move`. Justera kapselns höjd, radie och centrum så att den ger en enkel huvudform runt varelsen. Modell, Animator och visuella delar ligger som barn under den stabila roten.
 
 ## Inspector och egna reaktioner
 
@@ -19,12 +21,26 @@ Komponenten har inställningar för namn, favoritmat, Animator, parameter, ljudk
 
 `CreatureBase`, `ICreature`, `IPickable` och `FoodType` är gemensam grundkod. Enumens befintliga ordning har behållits så att redan sparade matval får samma betydelse. Använd Inspector för individuella värden. Egna nya skript ska ha unika klassnamn eller namespaces så att flera studentbidrag kan importeras tillsammans. Ändringar i den gemensamma grundkoden behöver samordnas av läraren.
 
+## Pickup med trigger och Interact
+
+I SampleScene är stocken (`log`) ett exempel med `ThrowStick`, en större Sphere Collider med **Is Trigger** och en kinematisk Rigidbody utan gravitation. Rigidbody sitter på föremålet; roboten behåller enbart sin Character Controller. Triggern bestämmer räckvidden. Scenens befintliga HoldPoint är kopplad till robotens kontrollskript.
+
+Kör nära stocken och tryck **E** eller gamepadens södra knapp för att plocka upp den. Föremålet följer HoldPoint. Tryck igen för att släppa det där det hålls. Stocken ligger kvar vid släppositionen eftersom dess Rigidbody är kinematisk; kasta och fallfysik ingår inte i exemplet. För ett föremål som ska falla behövs även en vanlig fysisk collider utöver triggern och en dynamisk Rigidbody.
+
+I `CreatureBase.OnTriggerEnter` undersöker vi direkt vilket objekt roboten mött med `GetComponentInParent<IPickable>()`. Är det plockbart sparas det som aktuellt pickup-föremål. `OnTriggerStay` kan upptäcka ett släppt eller återaktiverat föremål medan roboten står kvar, och `OnTriggerExit` rensar valet. Samma händelsemetoder kan utökas med kontroller för andra typer av områden. För fysisk kontakt med en Character Controller används `OnControllerColliderHit`; `OnCollisionEnter/Stay` hör till Rigidbody-baserad kollision.
+
+Grundexemplet använder en pickup-trigger per föremål och förutsätter att pickup-områdena inte överlappar. Det finns en enda referens till aktuellt föremål, ingen lista eller beräkning av närmaste. Att hantera flera föremål samtidigt kan vara en fördjupningsövning. Skriptet kan sitta på föremålets rot och triggern på ett barn. Föremål som stängs av eller förstörs rensas bort. `Interact()` plockar upp eller släpper. `ThrowStick` stänger av sina colliders och fysik medan det bärs och återställer inställningarna vid släpp.
+
+För en interaktionsuppmaning: skapa en Canvas med en panel/text, exempelvis ”E / södra gamepadknappen: plocka upp”, och dra panelen till **Pickup Prompt** på robotens kontrollskript. Panelen visas bara när spelaren har ett föremål inom räckhåll och händerna är fria. Håll panelen som barn till roboten om den ska följa med i en exporterad prefab. Undvik att tilldela robotens rot eller något av dess föräldraobjekt som panel.
+
+Studenter kan använda `protected override` för `OnPickedUp(IPickable item)`, `OnDropped(IPickable item)`, `OnPickableInRange(IPickable item)` och `OnPickableOutOfRange(IPickable item)`. Dessa körs efter lyckad pickup/släpp respektive när ett föremål kommer inom/lämnar räckhåll. Grundmetoderna är tomma, så till exempel `OnPickedUp` kan anropa `MakeSound()` eller starta en animation. Egna overrides av Unitys `OnDisable` och trigger-metoder måste anropa motsvarande `base`-metod.
+
 ## Skapa din leverans
 
 1. Öppna **Speldesign → Varelseexport**.
 2. Ange ett unikt student-ID och välj **Skapa studentmapp**. Arbetsmappen blir `Assets/Creatures/<ID>/`.
 3. Lägg dina egna modeller, material, texturer, animationer, ljud och skript där. Importera nya resurser via Unity och låt Unity skapa deras `.meta`-filer. Att kopiera referensmodellens `.meta`-filer till ett nytt studentbidrag ger GUID-konflikter.
-4. Varelsen ska vara en prefab med en enda `CreatureBase`-komponent på rotobjektet. Det kan vara `MyCreatureController` eller en egen implementation som ärver basklassen. Rotens position/rotation är noll och skalan ett. Modell, Animator, ljudkälla och eventuellt Hold Point ligger i samma hierarki. Kamera och Audio Listener hör till scenen.
+4. Varelsen ska vara en prefab med en enda `CreatureBase`-komponent, `CharacterController` och `PlayerInput` på rotobjektet. Tilldela `CreatureActions` i Player Inputs Actions-fält och använd action map `Player`. Lägg inte till Rigidbody. CreatureBase-komponenten kan vara `MyCreatureController` eller en egen implementation som ärver basklassen. Rotens position/rotation är noll och skalan ett. Modell, Animator, ljudkälla och eventuellt Hold Point ligger i samma hierarki. Kamera och Audio Listener hör till scenen.
 5. Markera scenens varelse och välj **Spara markerad scenfigur som prefab…**, eller skapa prefaben själv och dra in den i verktyget. Knappen gör en kopia och nollställer dess position och rotation; scenens varelse ändras inte. Skalan normaliseras inte automatiskt.
 6. Välj **Kontrollera varelse**. Rätta felen och läs varningarna. Listan visar resurserna som kommer att ingå.
 7. Provkör Idle, Walk och ljud. Kontrollera hjulvarv, loopar och att geometrin ryms även under animation.
@@ -35,13 +51,14 @@ Komponenten har inställningar för namn, favoritmat, Animator, parameter, ljudk
 ## Vad kontrollen verifierar
 
 - Sparad `.prefab`, aktiv rot och exakt en aktiv CreatureBase på roten.
+- Aktiv Character Controller och Player Input med en tilldelad Input Actions-asset på roten samt att Rigidbody inte används där.
 - Namn och giltig favoritmat, där Choose inte godtas som färdigt val.
 - Rotens transform och geometrins mått i rotens koordinatsystem, högst 1 × 1 × 1 Unity-enheter med 0,01 enheters tolerans.
 - Marknivå, grundposens centrering, saknade skript, saknade serialiserade referenser och saknade material.
 - För standardkontrollern: Animator Controller, bool-parametern, minst två tilldelade klipp, avstängd root motion samt tilldelad ljudkälla och ljudklipp.
 - Att prefabens lokala objektkopplingar stannar i varelsens hierarki och att kamera/Audio Listener inte följer med.
 
-Godkänd automatisk kontroll är inte en verifiering av hur animationen ser ut, att MoveForward kolliderar med omgivningen eller att lätet upplevs korrekt. Grundrörelsen är fortfarande projektets enkla transformstyrning; någon Character Controller tillkommer inte i denna ändring.
+Godkänd automatisk kontroll är inte en verifiering av hur animationen ser ut, hur väl Character Controller-kapseln passar varje animerad pose eller att lätet upplevs korrekt. Provkör därför varelsen mot mark, sluttningar och hinder.
 
 ## Vad paketet innehåller
 
@@ -53,7 +70,7 @@ Exportören bygger en uttrycklig resurslista och använder `AssetDatabase.Export
 
 ## Lärarens verifiering före utdelning
 
-1. Kör **Speldesign → Verktyg → Kör exportkontroller** i Edit Mode. Kontrollen skapar en isolerad testvarelse och prövar giltig export samt att bland annat saknat namn, matval, ljud, fel storlek, fel Animator-parameter och medföljande kamera avvisas. Den städar sin egen tillfälliga assetmapp efteråt.
+1. Kör **Speldesign → Verktyg → Kör exportkontroller** i Edit Mode. Kontrollen skapar en isolerad testvarelse och prövar giltig export samt att bland annat saknat namn, matval, ljud, Character Controller, fel storlek, fel Animator-parameter, Rigidbody och medföljande kamera avvisas. Den städar sin egen tillfälliga assetmapp efteråt.
 2. Konfigurera den riktiga robottaxen med matval, ljud och en sparad prefab. Kontrollera felrapporten, grundposens storlek och animationerna visuellt.
 3. Exportera robottaxen och importera i en ren kopia av samma kursmall. Kontrollera material, rörelse, ljud och alla referenser igen.
 4. Importera två olika studentlika bidrag tillsammans och kontrollera att egna namn, GUID:er och skript inte krockar.

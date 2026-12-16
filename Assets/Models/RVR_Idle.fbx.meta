@@ -3,7 +3,12 @@ guid: 1bb50c054fa23d74cb20066177b22ab7
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RVR_Mat1
+    second: {fileID: 2100000, guid: 05161d7a722593e45b636e891d6024b4, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

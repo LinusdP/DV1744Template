@@ -18,7 +18,7 @@ namespace DV1744.Editor
                 if (GUILayout.Button("Walk / Run")) creature.Walk();
                 if (GUILayout.Button("Make Sound")) creature.MakeSound();
             }
-            EditorGUILayout.HelpBox("Stäng av Is Player Controlled för att prova Idle/Walk-knapparna utan att tangentbordsstyrningen tar över nästa bildruta.", MessageType.Info);
+            EditorGUILayout.HelpBox("Stäng av Is Player Controlled för att prova Idle/Walk-knapparna utan att spelarens Input Actions tar över nästa bildruta.", MessageType.Info);
             using (new EditorGUI.DisabledScope(Application.isPlaying))
                 if (GUILayout.Button("Öppna varelseexport"))
                 {
