@@ -9,6 +9,8 @@ public class ThrowStick : MonoBehaviour, IPickable
     private bool usedGravity;
     private bool isHeld;
 
+    public Quaternion heldOrientationOffset;
+
     private void Awake()
     {
         colliders = GetComponentsInChildren<Collider>(true);
@@ -41,7 +43,7 @@ public class ThrowStick : MonoBehaviour, IPickable
             body.isKinematic = true;
             body.useGravity = false;
         }
-        transform.SetPositionAndRotation(holdPoint.position, holdPoint.rotation * Quaternion.Euler(0f, 90f, 0f));
+        transform.SetPositionAndRotation(holdPoint.position, holdPoint.rotation * heldOrientationOffset);
         transform.SetParent(holdPoint);
     }
 
