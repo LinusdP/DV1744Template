@@ -1,6 +1,6 @@
 # DV1744 – startprojekt för hjulvarelser
 
-Arbetsversion. Utgår från det befintliga projektet DV1744 med Unity **6000.6.12f1**, URP **17.6.0** och Input System **1.20.1**. Alla animationer skapas i Maya och importeras som FBX. Editorverktygen skapar inga ersättningsanimationer.
+Arbetsversion. Utgår från det befintliga projektet DV1744 med Unity **6000.7.0f1**, URP **17.7.0** och Input System **6.7.0**. Alla animationer skapas i Maya och importeras som FBX. Editorverktygen skapar inga ersättningsanimationer.
 
 ## Börja här
 
@@ -34,6 +34,16 @@ Grundexemplet använder en pickup-trigger per föremål och förutsätter att pi
 För en interaktionsuppmaning: skapa en Canvas med en panel/text, exempelvis ”E / södra gamepadknappen: plocka upp”, och dra panelen till **Pickup Prompt** på robotens kontrollskript. Panelen visas bara när spelaren har ett föremål inom räckhåll och händerna är fria. Håll panelen som barn till roboten om den ska följa med i en exporterad prefab. Undvik att tilldela robotens rot eller något av dess föräldraobjekt som panel.
 
 Studenter kan använda `protected override` för `OnPickedUp(IPickable item)`, `OnDropped(IPickable item)`, `OnPickableInRange(IPickable item)` och `OnPickableOutOfRange(IPickable item)`. Dessa körs efter lyckad pickup/släpp respektive när ett föremål kommer inom/lämnar räckhåll. Grundmetoderna är tomma, så till exempel `OnPickedUp` kan anropa `MakeSound()` eller starta en animation. Egna overrides av Unitys `OnDisable` och trigger-metoder måste anropa motsvarande `base`-metod.
+
+## Spelklocka och dag/natt
+
+I SampleScene finns ett rotobjekt **GameClock** och en **DayNightCycle** på scenens Directional Light. Tryck Play: klockan visas uppe till vänster och ett helt dygn tar **120 verkliga sekunder**, med start klockan **08:00 dag 1**. Solen går upp klockan 06 och ned klockan 18. Ändra **Day Length Seconds** för att testa ett snabbare eller långsammare dygn, eller kryssa i **Paused** för att stanna tiden. Komponentens snabbmeny **Återställ till starttid** börjar om från Start Hour. **Show Debug Clock** kan stängas av när eget UI finns.
+
+`GameClock` räknar sammanlagda **TotalHours**, så att tiden fortsätter även efter midnatt. **Day** börjar på 1, **Hour** är klockslaget, **TimeOfDay** går från 0 till 1 och **Angle** från 0 till 360 grader. Midnatt är 0°, 06:00 är 90°, middag 180° och 18:00 är 270°. Varje dygn börjar vinkeln om, medan TotalHours fortsätter öka. Tiden använder `Time.deltaTime`, så även `Time.timeScale = 0` pausar klockan. Ändrad dygnslängd påverkar hastigheten framåt utan att ändra aktuell speltid.
+
+Klockan överlever scenbyten med `DontDestroyOnLoad`. Lägg den på ett eget rotobjekt. Om nästa scen innehåller en till GameClock tas den nya bort och den befintliga fortsätter. Andra komponenter kan läsa `GameClock.Instance`. Detta bevarar tiden mellan scener i samma spelsession; sparning mellan spelstarter ingår inte. För framtida odling kan en planta spara `GameClock.Instance.TotalHours` vid plantering och jämföra hur många speltimmar som gått.
+
+`DayNightCycle` använder klockan för solens rotation, färg och intensitet samt ett enkelt omgivningsljus och reflektionsintensitet. Himlen mörknar genom en tillfällig kopia av skyboxmaterialet om dess shader har `_Exposure`, som Unitys Procedural Skybox. Materialfilen ändras inte. Ha en aktiv dag/natt-komponent per scen och använd en **Realtime Directional Light**. Inget ändras i Edit Mode; ljussättningen återställs när komponenten stängs av. Bakad belysning och bakade reflektioner beräknas inte om under dygnet. Måne, väder och avancerade ljusövergångar kan bli senare fördjupningar.
 
 ## Skapa din leverans
 
