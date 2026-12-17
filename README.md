@@ -35,6 +35,25 @@ För en interaktionsuppmaning: skapa en Canvas med en panel/text, exempelvis ”
 
 Studenter kan använda `protected override` för `OnPickedUp(IPickable item)`, `OnDropped(IPickable item)`, `OnPickableInRange(IPickable item)` och `OnPickableOutOfRange(IPickable item)`. Dessa körs efter lyckad pickup/släpp respektive när ett föremål kommer inom/lämnar räckhåll. Grundmetoderna är tomma, så till exempel `OnPickedUp` kan anropa `MakeSound()` eller starta en animation. Egna overrides av Unitys `OnDisable` och trigger-metoder måste anropa motsvarande `base`-metod.
 
+## Terrain: startgrund för studenter
+
+SampleScene använder `Assets/Environment/Terrain/CreatureTerrain.asset`. Terrängen är **100 × 100 meter** med **Terrain Height 50 meter**. Grundmarken har **10 meters grävmarginal**: terrängobjektets botten ligger på Y = **−10**, medan den plana grundmarken ligger omkring världens Y = **0**. Den interna höjden vid grundmarken är 10 och den högsta möjliga världshöjden är Y = 40. Det går därför att sänka sjöar och diken under grundmarken utan att nå höjdkartans botten direkt. Befintliga kullar och målad mark har bevarats.
+
+Under **Paint Terrain → Paint Texture** finns fyra lager i denna ordning:
+
+| Terrain Layer | Användning |
+| --- | --- |
+| Grass | Grön grundmark och gräsytor |
+| Dirt | Bruna stigar och upptrampad jord |
+| Rock | Grå bergytor och stenigare partier |
+| Sand | Ljus sand, stränder och sjökanter |
+
+Lagren finns i `Assets/Environment/Terrain/Layers/`. De använder den befintliga vita grundtexturen med olika färgtoner, Metallic 0 och Smoothness 0. Det ger en enkel, matt startpalett för Kenney-stilen. Det är färglager för prototyp och stiliserad mark, inte fotografiska gräs- och stentexturer. Texturer och normal maps kan läggas till senare utan att målningen behöver göras om. Börja med en mjuk pensel för övergångar och en mindre pensel för stigar. Träd, stenar och andra miljöobjekt placeras som vanliga prefabs.
+
+För att skapa samma grund från en **ny, tom** Terrain: sätt Width och Length till 100 samt Terrain Height till 50 i Terrain Settings. Sätt Transform Position Y till −10, välj **Paint Terrain → Set Height**, sätt **Space: Local** och **Height: 10** och välj **Flatten Tile**. Gör detta innan du skulpterar; Flatten Tile plattar ut redan skapade former. Skulptera sedan med Raise/Lower Terrain och måla med de fyra lagren.
+
+Terrängens form och målning sparas i **TerrainData**, medan dess position sparas i **scenen**. Både TerrainData-filen, scenen och lagrens `.terrainlayer`/`.meta`-filer behöver följa med i Git och leveranser. Lagren har fått nya namn med sina ursprungliga GUID:er bevarade.
+
 ## Spelklocka och dag/natt
 
 I SampleScene finns ett rotobjekt **GameClock** och en **DayNightCycle** på scenens Directional Light. Tryck Play: klockan visas uppe till vänster och ett helt dygn tar **120 verkliga sekunder**, med start klockan **08:00 dag 1**. Solen går upp klockan 06 och ned klockan 18. Ändra **Day Length Seconds** för att testa ett snabbare eller långsammare dygn, eller kryssa i **Paused** för att stanna tiden. Komponentens snabbmeny **Återställ till starttid** börjar om från Start Hour. **Show Debug Clock** kan stängas av när eget UI finns.
