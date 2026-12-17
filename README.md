@@ -45,6 +45,26 @@ Klockan överlever scenbyten med `DontDestroyOnLoad`. Lägg den på ett eget rot
 
 `DayNightCycle` använder klockan för solens rotation, färg och intensitet samt ett enkelt omgivningsljus och reflektionsintensitet. Himlen mörknar genom en tillfällig kopia av skyboxmaterialet om dess shader har `_Exposure`, som Unitys Procedural Skybox. Materialfilen ändras inte. Ha en aktiv dag/natt-komponent per scen och använd en **Realtime Directional Light**. Inget ändras i Edit Mode; ljussättningen återställs när komponenten stängs av. Bakad belysning och bakade reflektioner beräknas inte om under dygnet. Måne, väder och avancerade ljusövergångar kan bli senare fördjupningar.
 
+## Ljud: ambiens, punktljud och effekter
+
+SampleScene har tre små exempel som bygger på vanliga Audio Sources:
+
+| Exempel | Placering | Inställningar och användning |
+| --- | --- | --- |
+| Ambience_Wind | Under scenens Audio-objekt | 2D (Spatial Blend 0), Loop och Play On Awake. Låg vind i hela scenen. |
+| SoundBeacon_MachineHum | Blå markör i omvärlden | 3D (Spatial Blend 1), Loop och Play On Awake. Linjär avståndsdämpning mellan 1 och 8 enheter. Kör närmare och längre bort för att höra skillnaden. |
+| PickupSound | Barn till MyCreature | 3D, Play On Awake av. `SoundEffect.Play()` spelar ett kort klipp via `PlayOneShot`. |
+
+Tryck **E** nära stocken för att höra effekten efter en lyckad pickup. **Mellanslag** spelar samma klipp som ett provisoriskt robotläte. Effekten startas i `MyCreatureController.OnPickedUp`, vilket visar hur en override kan lägga till en reaktion. Byt gärna klipp för att ge roboten ett eget uttryck. Gamepad använder samma actions som tidigare. Föremål kan få egna SoundEffect-komponenter, och `Play()` kan också kopplas till UnityEvents i Inspector.
+
+Ambiens och punktljud kräver inget eget skript: klipp, volym, loopning och Spatial Blend ställs in direkt på Audio Source. Effektens klipp och Credits-text ligger på SoundEffect, medan dess volym och avstånd ställs på samma objekts Audio Source. Main Camera har scenens enda Audio Listener. Första exemplet använder ingen central ljudmanager eller Audio Mixer; mixergrupper och volyminställningar kan läggas till senare.
+
+De tre nya exempelljuden kommer från Freesound och är CC0. De använder offentliga MP3-förhandsversioner för prototypen. Kontrollera loopskarvar och använd originalfiler inför en slutleverans. De två äldre filerna med namnet `829081__geoff-bremner-audio__still-outdoor-air-2-loop` har däremot **CC BY-NC 4.0** och ingår inte i det nya standardexemplets uppspelning.
+
+Källor, upphovspersoner och licenser samlas i en gemensam [Assets/Credits.txt](Assets/Credits.txt). Den importeras som en TextAsset och kan senare visas i startmenyns Credits-vy med `TextAsset.text`. SoundEffect refererar till samma textfil så att den följer med vid prefabexport. Egna ljud ska få egna källuppgifter. Lägg studentens sammanställning i `Assets/Creatures/<ID>/Credits.txt`; exportverktyget tar med den om den finns. Uppdatera Credits samtidigt som resursen läggs till, även för CC0 och egna inspelningar.
+
+Använd följande uppgifter för varje ny resurs i Credits: **titel, upphovsperson, direkt källa, licens med version och länk, projektfil, bearbetning, användning och datum då källan kontrollerades**. Egna inspelningar anges som egna. Originallicenser behålls där de följer med en resurs. Modellernas upphovspersoner och tillåtelser är markerade som ej bekräftade tills kursansvariga kompletterat uppgifterna. Gratis nedladdning innebär inte automatiskt CC0. Kontrollera de befintliga NC-filernas villkor inför distribution.
+
 ## Skapa din leverans
 
 1. Öppna **Speldesign → Varelseexport**.

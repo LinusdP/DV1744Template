@@ -1,0 +1,87 @@
+DV1744 – CREDITS
+================
+
+Gemensamma Credits för kursmallen.
+Vi tackar upphovspersonerna som gjort resurserna tillgängliga.
+Licenser gäller per resurs; hela projektet har inte en gemensam CC0-licens.
+
+LJUD I STANDARDEXEMPLET
+----------------------
+Källor och licenser kontrollerade 2026-12-17.
+Alla tre ljud nedan är publicerade under CC0 1.0 på respektive källsida.
+Licens: https://creativecommons.org/publicdomain/zero/1.0/
+
+Projektet använder Freesounds offentliga HQ MP3-förhandsversioner som
+prototypljud, inte de uppladdade originalfilerna. Ingen ytterligare
+ljudbearbetning har gjorts. För slutproduktion: hämta originalen via
+Freesound och kontrollera loopskarvar och importinställningar.
+
+Ambiens
+Titel: Wind.ogg
+Upphovsperson: ATRUNA
+Källa: https://freesound.org/people/ATRUNA/sounds/691806/
+Licens: CC0 1.0
+Projektfil: Assets/Audio/Examples/691806__atruna__wind-preview.mp3
+Hämtad fil: https://cdn.freesound.org/previews/691/691806_15063689-hq.mp3
+Användning: låg, loopande 2D-ambiens i SampleScene.
+
+Punktljud
+Titel: PAL 50Hz Electrical Hum
+Upphovsperson: G.M_Isaac
+Källa: https://freesound.org/people/G.M_Isaac/sounds/865972/
+Licens: CC0 1.0
+Projektfil: Assets/Audio/Examples/865972__gm-isaac__pal-50hz-hum-preview.mp3
+Hämtad fil: https://cdn.freesound.org/previews/865/865972_18954119-hq.mp3
+Användning: loopande 3D-ljud vid SoundBeacon i SampleScene.
+
+Effektljud
+Titel: Beep confirmation OK
+Upphovsperson: SamsterBirdies
+Källa: https://freesound.org/people/SamsterBirdies/sounds/581603/
+Licens: CC0 1.0
+Projektfil: Assets/Audio/Examples/581603__samsterbirdies__beep-confirmation-preview.mp3
+Hämtad fil: https://cdn.freesound.org/previews/581/581603_5487341-hq.mp3
+Användning: pickup-effekt och provisoriskt robotläte i SampleScene.
+
+Volym, rumslig placering och loopning görs i Unity och ändrar inte
+själva ljudfilerna. Behåll källa och licens när resurser återanvänds.
+
+BEFINTLIG AMBIENS MED ANDRA VILLKOR
+---------------------------------
+Titel: Still Outdoor Air 2 LOOP
+Upphovsperson: Geoff Bremner / Geoff-Bremner-Audio
+Källa: https://freesound.org/people/Geoff-Bremner-Audio/sounds/829081/
+Licens: Creative Commons Attribution-NonCommercial 4.0
+Licenslänk: https://creativecommons.org/licenses/by-nc/4.0/
+Projektfiler:
+  Assets/Audio/829081__geoff-bremner-audio__still-outdoor-air-2-loop.wav
+  Assets/Audio/829081__geoff-bremner-audio__still-outdoor-air-2-loop (1).wav
+Bearbetning: filerna är identiska enligt SHA-256; ingen ytterligare
+bearbetning är dokumenterad.
+Användning: befintligt kursmaterial, inte kopplat till det nya ljudexemplet.
+Villkor: kreditering krävs och användning är begränsad till
+icke-kommersiella ändamål enligt licensen. Dessa filer är inte CC0.
+Licensen kontrollerades mot källsidan 2026-12-17.
+
+MILJÖMODELLER
+-------------
+Paket: Nature Kit 2.1
+Upphovsperson: Kenney
+Källa: https://kenney.nl/assets/nature-kit
+Licens: CC0 1.0
+Licenslänk: https://creativecommons.org/publicdomain/zero/1.0/
+Projektmapp: Assets/ThirdParty/Kenney_nl/Nature/
+Originallicens: Assets/ThirdParty/Kenney_nl/Nature/License.txt
+Bearbetning: modellerna har placerats och skalats i testscenen.
+Övrig bearbetning är inte dokumenterad.
+Uppgifterna stöds av den medföljande licensfilen.
+
+KURSENS ROBOTMODELLER, ANIMATIONER OCH TEXTURER
+--------------------------------------------
+Resurserna i Assets/Models/Robodachs/, Assets/Models/RVR_Idle.fbx och
+Assets/Models/Materials/ ingick redan i projektet. Upphovsperson och
+användningsvillkor framgår inte av någon licensfil i repot.
+
+EJ BEKRÄFTAT: komplettera namn, källa och tillåtelse/licens innan dessa
+resurser distribueras som en allmänt återanvändbar mall. De omfattas inte
+automatiskt av Kenneys eller ljudens licenser.

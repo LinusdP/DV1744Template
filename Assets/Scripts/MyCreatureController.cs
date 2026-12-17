@@ -19,6 +19,8 @@ public class MyCreatureController : CreatureBase
     [SerializeField] private AudioClip sound = null;
     [Range(0f, 1f)]
     [SerializeField] private float soundVolume = 0.7f;
+    [Tooltip("Valfri effekt som spelas efter en lyckad pickup.")]
+    [SerializeField] private SoundEffect pickupSound;
 
     [Header("Character Controller")]
     [Tooltip("Negativ acceleration nedåt. Character Controller lägger inte på gravitation automatiskt.")]
@@ -144,5 +146,10 @@ public class MyCreatureController : CreatureBase
         if (audioSource != null && sound != null)
             audioSource.PlayOneShot(sound, soundVolume);
         onMakeSound.Invoke();
+    }
+
+    protected override void OnPickedUp(IPickable item)
+    {
+        if (pickupSound != null) pickupSound.Play();
     }
 }

@@ -207,6 +207,9 @@ namespace DV1744.Editor
             report.packageDependencies.Add("com.unity.inputsystem");
             report.packageDependencies.Add("com.unity.render-pipelines.universal");
             string studentFolder = "Assets/Creatures/" + studentId;
+            // Credits är dokumentation och hittas inte via kodens typberoenden.
+            string creditsPath = studentFolder + "/Credits.txt";
+            if (File.Exists(creditsPath)) assets.Add(creditsPath);
             // C#-typberoenden är inte alltid serialiserade assetreferenser. Ta därför
             // med de gemensamma runtime-skripten och studentmappens egna runtime-skript.
             foreach (string folder in new[] { SharedScripts, studentFolder })

@@ -51,6 +51,8 @@ namespace DV1744.Editor
                 audio.playOnAwake = false;
                 WriteSilentWav(folder + "/Test.wav");
                 AssetDatabase.ImportAsset(folder + "/Test.wav", ImportAssetOptions.ForceSynchronousImport);
+                File.WriteAllText(folder + "/Credits.txt", "Exporttestets eget syntetiska testljud. Ingen extern ljudkälla.");
+                AssetDatabase.ImportAsset(folder + "/Credits.txt", ImportAssetOptions.ForceSynchronousImport);
                 var creature = root.AddComponent<MyCreatureController>();
                 var playerInput = root.GetComponent<PlayerInput>();
                 playerInput.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Input/CreatureActions.inputactions");
@@ -63,12 +65,19 @@ namespace DV1744.Editor
                 serialized.FindProperty("audioSource").objectReferenceValue = audio;
                 serialized.FindProperty("sound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(folder + "/Test.wav");
                 serialized.ApplyModifiedPropertiesWithoutUndo();
+                var effect = root.AddComponent<SoundEffect>();
+                var effectSettings = new SerializedObject(effect);
+                effectSettings.FindProperty("clip").objectReferenceValue = creature.Sound;
+                effectSettings.FindProperty("credits").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + "/Credits.txt");
+                effectSettings.ApplyModifiedPropertiesWithoutUndo();
                 GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 AssetDatabase.SaveAssets();
 
                 CreatureExportReport valid = CreatureValidator.Validate(prefab, id);
                 Require(valid.CanExport, "Giltig testvarelse: " + string.Join("; ", valid.issues.Where(issue => issue.error).Select(issue => issue.message)));
                 Require(Mathf.Abs(valid.size.z - 0.8f) < 0.001f, "Geometrins rotlokala mått.");
+                Require(valid.assetPaths.Contains(folder + "/Credits.txt"), "Studentens Credits följer med i resurslistan.");
+                Require(AssetDatabase.GetDependencies(prefabPath, true).Contains(folder + "/Credits.txt"), "SoundEffect refererar till sin Credits-text.");
 
                 CheckRejection(prefabPath, id, "FOOD", test => SetProperty(test, "favoriteFood", property => property.intValue = 0));
                 CheckRejection(prefabPath, id, "NAME", test => SetProperty(test, "creatureName", property => property.stringValue = " "));
@@ -84,6 +93,7 @@ namespace DV1744.Editor
                 CreatureExportReport exported = CreaturePackageExporter.Export(prefab, id, output);
                 Require(File.Exists(output) && new FileInfo(output).Length > 0, "Exportpaketet skapas.");
                 Require(!exported.assetPaths.Any(path => path.Contains("/Editor/") || path.EndsWith(".unity")), "Exporten tar inte med editorverktyg eller scener.");
+                Require(exported.assetPaths.Contains(folder + "/Credits.txt"), "Studentens Credits följer med i exporten.");
                 Debug.Log("CREATURE_EXPORT_CHECKS_PASSED: giltig export och 9 avvisningsfall. Paket för provimport: " + output);
             }
             finally
