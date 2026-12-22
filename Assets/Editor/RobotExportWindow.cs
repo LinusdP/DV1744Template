@@ -1,0 +1,125 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace DV1744.Editor
+{
+    public sealed class RobotExportWindow : EditorWindow
+    {
+        [SerializeField] private GameObject prefab;
+        [SerializeField] private string studentId = "";
+        private RobotExportReport report;
+        private Vector2 scroll;
+        private bool showAssets;
+
+        [MenuItem("DV1744/Robotexport")]
+        public static void Open()
+        {
+            var window = GetWindow<RobotExportWindow>("Robotexport");
+            window.minSize = new Vector2(480f, 450f);
+            if (Selection.activeObject is GameObject selected && EditorUtility.IsPersistent(selected))
+                window.prefab = selected;
+        }
+
+        public static void OpenFor(GameObject selectedPrefab)
+        {
+            Open();
+            GetWindow<RobotExportWindow>().prefab = selectedPrefab;
+        }
+
+        private void OnFocus() { report = null; }
+
+        private void OnGUI()
+        {
+            EditorGUILayout.LabelField("Kontrollera och exportera din robot", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox("Spara roboten som en egen prefab. Kontrollen avser den sparade tillgången, inte osparade ändringar på en sceninstans.", MessageType.Info);
+            EditorGUI.BeginChangeCheck();
+            studentId = EditorGUILayout.TextField(new GUIContent("Student-ID", "Ett unikt ID för inlämningen; använd bokstäver/siffror, bindestreck eller understreck."), studentId);
+            prefab = (GameObject)EditorGUILayout.ObjectField("Robotens prefab", prefab, typeof(GameObject), false);
+            if (EditorGUI.EndChangeCheck()) report = null;
+
+            using (new EditorGUI.DisabledScope(!RobotValidator.IsValidStudentId(studentId)))
+            {
+                if (GUILayout.Button("Skapa studentmapp")) RobotStudentFolder();
+                if (GUILayout.Button("Spara markerad scenfigur som prefab…")) SaveSelectedRobot();
+            }
+
+            bool busy = EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating;
+            using (new EditorGUI.DisabledScope(busy))
+            {
+                if (GUILayout.Button("Kontrollera robot")) report = RobotValidator.Validate(prefab, studentId);
+                using (new EditorGUI.DisabledScope(report == null || !report.CanExport))
+                    if (GUILayout.Button("Exportera .unitypackage…")) Export();
+            }
+            if (busy) EditorGUILayout.HelpBox("Kontroll och export görs i Edit Mode när Unity är klar med import och kompilering.", MessageType.Info);
+            if (report == null) return;
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField(report.ErrorCount + " fel · " + report.WarningCount + " varningar · " + report.assetPaths.Count + " resurser");
+            EditorGUILayout.LabelField("Storlek i grundposen", report.size.ToString("F3"));
+            scroll = EditorGUILayout.BeginScrollView(scroll);
+            foreach (RobotExportIssue issue in report.issues)
+                EditorGUILayout.HelpBox(issue.message, issue.error ? MessageType.Error : MessageType.Warning);
+            showAssets = EditorGUILayout.Foldout(showAssets, "Resurser som följer med", true);
+            if (showAssets)
+                foreach (string path in report.assetPaths) EditorGUILayout.LabelField(path, EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void RobotStudentFolder()
+        {
+            string path = "Assets/Robots/" + studentId;
+            foreach (string subfolder in new[] { "Models", "Materials", "Textures", "Animations", "Audio", "Prefabs", "Scripts" })
+                Directory.CreateDirectory(path + "/" + subfolder);
+            AssetDatabase.Refresh();
+            Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(path);
+            EditorGUIUtility.PingObject(Selection.activeObject);
+        }
+
+        private void SaveSelectedRobot()
+        {
+            GameObject selected = Selection.activeGameObject;
+            RobotBase robot = selected != null ? selected.GetComponentInParent<RobotBase>() : null;
+            if (robot == null || EditorUtility.IsPersistent(robot))
+            {
+                EditorUtility.DisplayDialog("Markera din robot", "Markera en robot i Hierarchy. Den behöver en RobotBase-komponent på sin rot.", "OK");
+                return;
+            }
+            RobotStudentFolder();
+            string path = EditorUtility.SaveFilePanelInProject("Spara robotprefab", "Robot_" + studentId, "prefab",
+                "Spara din robot under studentmappen.", "Assets/Robots/" + studentId + "/Prefabs");
+            if (string.IsNullOrEmpty(path)) return;
+            GameObject copy = Instantiate(robot.gameObject);
+            try
+            {
+                copy.name = "Robot_" + studentId;
+                copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                prefab = PrefabUtility.SaveAsPrefabAsset(copy, path);
+                report = RobotValidator.Validate(prefab, studentId);
+            }
+            finally { DestroyImmediate(copy); }
+        }
+
+        private void Export()
+        {
+            // Prefaben kan ha ändrats sedan senaste kontrollen: kontrollera igen.
+            report = RobotValidator.Validate(prefab, studentId);
+            if (!report.CanExport) return;
+            string path = EditorUtility.SaveFilePanel("Exportera robot", Path.GetDirectoryName(Application.dataPath),
+                studentId + "_Robot", "unitypackage");
+            if (string.IsNullOrEmpty(path)) return;
+            try
+            {
+                report = RobotPackageExporter.Export(prefab, studentId, path);
+                EditorUtility.DisplayDialog("Export klar", "Paketet och kontrollrapporten är sparade. Provimportera paketet i en ren kopia av samma startprojekt före inlämning.", "OK");
+                EditorUtility.RevealInFinder(path);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog("Exporten avbröts", exception.Message, "OK");
+            }
+        }
+    }
+}
