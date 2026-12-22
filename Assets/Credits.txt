@@ -3,7 +3,14 @@ DV1744 – CREDITS
 
 A big thanks to all creators for sharing their work for Creative Commons use.
 
-Sources and licenses checked 2027-??-??.
+Keep source and license information with each resource added to the project.
+
+----------------
+TERRAIN PALETTE
+----------------
+Grass, Dirt, Rock and Sand: solid-color textures generated for this course template.
+Project location: Assets/Environment/Textures/
+No external image source was used. Added 2026-12-22.
 
 ----------------
 AUDIO

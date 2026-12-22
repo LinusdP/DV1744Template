@@ -9,6 +9,7 @@ namespace DV1744.Editor
     {
         [SerializeField] private GameObject prefab;
         [SerializeField] private string studentId = "";
+        [SerializeField] private RobotExportStage stage = RobotExportStage.ModelAndMaterials;
         private RobotExportReport report;
         private Vector2 scroll;
         private bool showAssets;
@@ -35,9 +36,15 @@ namespace DV1744.Editor
             EditorGUILayout.LabelField("Kontrollera och exportera din robot", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("Spara roboten som en egen prefab. Kontrollen avser den sparade tillgången, inte osparade ändringar på en sceninstans.", MessageType.Info);
             EditorGUI.BeginChangeCheck();
+            int stageIndex = stage == RobotExportStage.AnimatedRobot ? 1 : 0;
+            stageIndex = EditorGUILayout.Popup("Inlämning", stageIndex, new[] { "2 – Modell och material", "3 – Animerad robot" });
+            stage = stageIndex == 0 ? RobotExportStage.ModelAndMaterials : RobotExportStage.AnimatedRobot;
             studentId = EditorGUILayout.TextField(new GUIContent("Student-ID", "Ett unikt ID för inlämningen; använd bokstäver/siffror, bindestreck eller understreck."), studentId);
             prefab = (GameObject)EditorGUILayout.ObjectField("Robotens prefab", prefab, typeof(GameObject), false);
             if (EditorGUI.EndChangeCheck()) report = null;
+            EditorGUILayout.HelpBox(stage == RobotExportStage.ModelAndMaterials
+                ? "Modellprefab och material. Animation, styrskript och ljud krävs inte. Maya-filer, processdokumentation och Unity-blockoutens två scener lämnas in separat."
+                : "Spelbar robot med Idle1, Idle2 och Move. Ljud är frivilligt. Provkör loopar, slumpning och övergångar manuellt.", MessageType.Info);
 
             using (new EditorGUI.DisabledScope(!RobotValidator.IsValidStudentId(studentId)))
             {
@@ -48,7 +55,7 @@ namespace DV1744.Editor
             bool busy = EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating;
             using (new EditorGUI.DisabledScope(busy))
             {
-                if (GUILayout.Button("Kontrollera robot")) report = RobotValidator.Validate(prefab, studentId);
+                if (GUILayout.Button("Kontrollera robot")) report = RobotValidator.Validate(prefab, studentId, stage);
                 using (new EditorGUI.DisabledScope(report == null || !report.CanExport))
                     if (GUILayout.Button("Exportera .unitypackage…")) Export();
             }
@@ -81,22 +88,24 @@ namespace DV1744.Editor
         {
             GameObject selected = Selection.activeGameObject;
             RobotBase robot = selected != null ? selected.GetComponentInParent<RobotBase>() : null;
-            if (robot == null || EditorUtility.IsPersistent(robot))
+            GameObject source = robot != null ? robot.gameObject : selected;
+            if (source == null || EditorUtility.IsPersistent(source)
+                || (stage == RobotExportStage.AnimatedRobot && robot == null))
             {
-                EditorUtility.DisplayDialog("Markera din robot", "Markera en robot i Hierarchy. Den behöver en RobotBase-komponent på sin rot.", "OK");
+                EditorUtility.DisplayDialog("Markera din robot", "Markera modellens rot i Hierarchy. Inlämning 3 behöver dessutom en RobotBase-komponent på roten.", "OK");
                 return;
             }
             RobotStudentFolder();
             string path = EditorUtility.SaveFilePanelInProject("Spara robotprefab", "Robot_" + studentId, "prefab",
                 "Spara din robot under studentmappen.", "Assets/Robots/" + studentId + "/Prefabs");
             if (string.IsNullOrEmpty(path)) return;
-            GameObject copy = Instantiate(robot.gameObject);
+            GameObject copy = Instantiate(source);
             try
             {
                 copy.name = "Robot_" + studentId;
                 copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 prefab = PrefabUtility.SaveAsPrefabAsset(copy, path);
-                report = RobotValidator.Validate(prefab, studentId);
+                report = RobotValidator.Validate(prefab, studentId, stage);
             }
             finally { DestroyImmediate(copy); }
         }
@@ -104,14 +113,14 @@ namespace DV1744.Editor
         private void Export()
         {
             // Prefaben kan ha ändrats sedan senaste kontrollen: kontrollera igen.
-            report = RobotValidator.Validate(prefab, studentId);
+            report = RobotValidator.Validate(prefab, studentId, stage);
             if (!report.CanExport) return;
             string path = EditorUtility.SaveFilePanel("Exportera robot", Path.GetDirectoryName(Application.dataPath),
-                studentId + "_Robot", "unitypackage");
+                studentId + "_Assignment" + (int)stage + "_Robot", "unitypackage");
             if (string.IsNullOrEmpty(path)) return;
             try
             {
-                report = RobotPackageExporter.Export(prefab, studentId, path);
+                report = RobotPackageExporter.Export(prefab, studentId, path, stage);
                 EditorUtility.DisplayDialog("Export klar", "Paketet och kontrollrapporten är sparade. Provimportera paketet i en ren kopia av samma startprojekt före inlämning.", "OK");
                 EditorUtility.RevealInFinder(path);
             }

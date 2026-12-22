@@ -20,7 +20,8 @@ namespace DV1744.Editor
         [Serializable]
         private sealed class ExportManifest
         {
-            public int formatVersion = 1;
+            public int formatVersion = 2;
+            public int assignment;
             public string studentId;
             public string unityVersion;
             public string exportedUtc;
@@ -32,12 +33,13 @@ namespace DV1744.Editor
             public List<string> assetPaths;
             public List<PackageRequirement> packages;
             public List<RobotExportIssue> checks;
-            public string manualCheck = "Provkör ljud, Idle och Walk och kontrollera hjulvarv och animerade utslag.";
+            public string manualCheck;
+            public string scope = "Robotprefab med beroenden. Maya-filer, processdokumentation och Unity-blockout lämnas in separat.";
         }
 
         // Ingen IncludeDependencies-flagga: exportera den granskade listan exakt.
         // Runtime-kodens icke-serialiserade beroenden tas med av RobotValidator.
-        public static RobotExportReport Export(GameObject prefab, string studentId, string outputPath)
+        public static RobotExportReport Export(GameObject prefab, string studentId, string outputPath, RobotExportStage stage = RobotExportStage.AnimatedRobot)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
                 throw new InvalidOperationException("Exportera i Edit Mode när Unity är klar med import och kompilering.");
@@ -48,15 +50,19 @@ namespace DV1744.Editor
                 throw new ArgumentException("Spara en .unitypackage utanför projektets Assets-mapp.");
 
             AssetDatabase.SaveAssets();
-            RobotExportReport report = RobotValidator.Validate(prefab, studentId);
+            RobotExportReport report = RobotValidator.Validate(prefab, studentId, stage);
             if (!report.CanExport) throw new InvalidOperationException("Rätta kontrollrapportens fel före export.");
 
             string manifestFolder = "Assets/RobotExportReports/" + studentId;
             Directory.CreateDirectory(manifestFolder);
-            string manifestPath = manifestFolder + "/RobotExportInfo.json";
+            string manifestPath = manifestFolder + "/Assignment" + (int)stage + "RobotExportInfo.json";
             PackageInfo[] registeredPackages = PackageInfo.GetAllRegisteredPackages();
             var manifest = new ExportManifest
             {
+                assignment = (int)stage,
+                manualCheck = stage == RobotExportStage.AnimatedRobot
+                    ? "Provkör Idle1/Move-loopar, slumpad Idle2 en gång med återgång, avbrott vid rörelse samt geometri under animation. Ljud är frivilligt."
+                    : "Kontrollera egen modell, UV, texturer, material, skala och prefab. Blockoutens två scener och Maya-underlag lämnas in separat.",
                 studentId = studentId,
                 unityVersion = Application.unityVersion,
                 exportedUtc = DateTime.UtcNow.ToString("O"),

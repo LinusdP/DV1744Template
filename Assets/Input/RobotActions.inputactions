@@ -1,6 +1,6 @@
 {
     "version": 1,
-    "name": "CreatureActions",
+    "name": "RobotActions",
     "maps": [
         {
             "name": "Player",

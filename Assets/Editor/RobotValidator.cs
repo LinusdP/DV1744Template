@@ -17,9 +17,11 @@ namespace DV1744.Editor
         public static bool IsValidStudentId(string id) =>
             !string.IsNullOrEmpty(id) && Regex.IsMatch(id, @"\A[A-Za-z0-9][A-Za-z0-9_-]{1,39}\z");
 
-        public static RobotExportReport Validate(GameObject prefab, string studentId)
+        public static RobotExportReport Validate(GameObject prefab, string studentId, RobotExportStage stage = RobotExportStage.AnimatedRobot)
         {
-            var report = new RobotExportReport();
+            var report = new RobotExportReport { stage = stage };
+            if (!Enum.IsDefined(typeof(RobotExportStage), stage))
+                report.Error("STAGE", "Välj inlämning 2 eller 3.");
             if (!IsValidStudentId(studentId))
                 report.Error("STUDENT_ID", "Ange ett unikt student-ID: 2–40 bokstäver/siffror, bindestreck eller understreck.");
 
@@ -57,44 +59,31 @@ namespace DV1744.Editor
                 || (root.transform.localScale - Vector3.one).sqrMagnitude > 0.0001f)
                 report.Error("ROOT_TRANSFORM", "Prefabens rot ska ha position 0,0,0, rotation 0,0,0 och skala 1,1,1. Anpassa modellen under en stabil rot.");
 
-            CharacterController characterController = root.GetComponent<CharacterController>();
-            if (characterController == null)
-                report.Error("CHARACTER_CONTROLLER", "Lägg en Character Controller på prefabens rot.");
-            else if (!characterController.enabled)
-                report.Error("CHARACTER_CONTROLLER", "Character Controller på prefabens rot är avstängd.");
-            if (root.GetComponent<Rigidbody>() != null)
-                report.Error("RIGIDBODY", "Ta bort Rigidbody från prefabens rot. Kursmallen använder Character Controller.");
-
-            PlayerInput playerInput = root.GetComponent<PlayerInput>();
-            if (playerInput == null)
-                report.Error("PLAYER_INPUT", "Lägg Player Input på prefabens rot.");
-            else if (playerInput.actions == null)
-                report.Error("PLAYER_INPUT", "Tilldela RobotActions till Player Inputs Actions-fält.");
-            else if (playerInput.actions.FindAction("Player/Move", false) == null
-                     || playerInput.actions.FindAction("Player/MakeSound", false) == null)
-                report.Error("PLAYER_INPUT", "Input Actions-resursen behöver Player/Move och Player/MakeSound.");
+            bool animated = report.stage == RobotExportStage.AnimatedRobot;
+            if (animated) ValidateMovement(root, report);
 
             RobotBase[] robots = root.GetComponentsInChildren<RobotBase>(true);
-            if (robots.Length != 1 || robots[0].gameObject != root)
-                report.Error("ROBOT_ROOT", "Exakt en komponent som ärver RobotBase ska finnas på prefabens rot.");
+            if (robots.Length > 1 || (robots.Length == 1 && robots[0].gameObject != root))
+                report.Error("ROBOT_ROOT", "Om RobotBase används ska exakt en sådan komponent finnas på prefabens rot.");
+            else if (robots.Length == 0)
+            {
+                report.robotName = root.name;
+                if (animated) report.Error("ROBOT_ROOT", "Inlämning 3 behöver en komponent som ärver RobotBase på prefabens rot.");
+            }
             else
             {
                 RobotBase robot = robots[0];
-                if (!robot.enabled) report.Error("DISABLED_ROBOT", "Robotens skript är avstängt.");
+                if (animated && !robot.enabled) report.Error("DISABLED_ROBOT", "Robotens skript är avstängt.");
                 report.robotName = robot.GetName();
                 report.favoriteFood = robot.GetFavoriteFood().ToString();
-                if (string.IsNullOrWhiteSpace(report.robotName))
+                if (animated && string.IsNullOrWhiteSpace(report.robotName))
                     report.Error("NAME", "Ge roboten ett namn.");
-                if (!Enum.IsDefined(typeof(FoodType), robot.GetFavoriteFood()) || robot.GetFavoriteFood() == FoodType.Choose)
-                    report.Error("FOOD", "Välj favoritmat; Choose är en platshållare.");
-                if (robot.isPlayerControlled)
-                    report.Warn("PLAYER_CONTROL", "Tangentbordsstyrning är på. Arenan behöver sätta isPlayerControlled = false när den tar över.");
                 if (robot.holdPoint != null && !BelongsTo(robot.holdPoint, root))
                     report.Error("HOLD_POINT", "Hold Point måste tillhöra robotens egen hierarki.");
                 if (robot is MyRobotController standard)
                     ValidateStandardController(root, standard, report);
-                else
-                    report.Warn("CUSTOM_CONTROLLER", "Egen RobotBase-implementation: ljud och kopplingen mellan metoder och animation måste provköras manuellt.");
+                else if (animated)
+                    report.Warn("CUSTOM_CONTROLLER", "Egen RobotBase-implementation: kopplingen mellan metoder och animation måste provköras manuellt.");
             }
 
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
@@ -108,10 +97,9 @@ namespace DV1744.Editor
             if (root.GetComponentInChildren<Camera>(true) != null || root.GetComponentInChildren<AudioListener>(true) != null)
                 report.Error("SCENE_COMPONENT", "Kamera och Audio Listener hör till testscenen, inte robotens prefab.");
             if (root.GetComponentInChildren<Light>(true) != null)
-                report.Warn("LIGHT", "Robotens innehåller en ljuskälla. Kontrollera kostnaden när många robotar visas samtidigt.");
-            if (root.GetComponentInChildren<SkinnedMeshRenderer>(true) != null)
-                report.Error("SKINNING", "Uppgiften använder separata objektdelar utan skinning.");
+                report.Warn("LIGHT", "Roboten innehåller en ljuskälla. Kontrollera kostnaden när många robotar visas samtidigt.");
 
+            if (animated) ValidateAnimations(root, robots.FirstOrDefault() as MyRobotController, report);
             ValidateGeometry(root, report);
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
                 foreach (Material material in renderer.sharedMaterials)
@@ -119,27 +107,41 @@ namespace DV1744.Editor
                         report.Error("MATERIAL", "Saknat material eller shader på " + renderer.name + ".");
         }
 
-        private static void ValidateStandardController(GameObject root, MyRobotController robot, RobotExportReport report)
+        private static void ValidateMovement(GameObject root, RobotExportReport report)
         {
-            Animator animator = robot.Animator != null ? robot.Animator : root.GetComponentInChildren<Animator>(true);
+            CharacterController controller = root.GetComponent<CharacterController>();
+            if (controller == null || !controller.enabled)
+                report.Error("CHARACTER_CONTROLLER", "Lägg en aktiv Character Controller på prefabens rot.");
+            if (root.GetComponent<Rigidbody>() != null)
+                report.Error("RIGIDBODY", "Ta bort Rigidbody från prefabens rot. Kursmallen använder Character Controller.");
+            PlayerInput input = root.GetComponent<PlayerInput>();
+            if (input == null || !input.enabled || input.actions == null || input.actions.FindAction("Player/Move", false) == null)
+                report.Error("PLAYER_INPUT", "Tilldela RobotActions med Player/Move till en aktiv Player Input på prefabens rot.");
+        }
+
+        private static void ValidateAnimations(GameObject root, MyRobotController robot, RobotExportReport report)
+        {
+            Animator animator = robot != null && robot.Animator != null ? robot.Animator : root.GetComponentInChildren<Animator>(true);
             if (animator == null || animator.runtimeAnimatorController == null)
                 report.Error("ANIMATOR", "Tilldela en Animator med en Animator Controller.");
             else
             {
                 if (!BelongsTo(animator.transform, root)) report.Error("ANIMATOR_REFERENCE", "Animator måste tillhöra roboten.");
                 if (animator.applyRootMotion) report.Error("ROOT_MOTION", "Stäng av Apply Root Motion; spelsystemet sköter förflyttningen.");
-                if (!animator.parameters.Any(parameter => parameter.name == robot.MovementParameter && parameter.type == AnimatorControllerParameterType.Bool))
+                if (robot != null && !animator.parameters.Any(parameter => parameter.name == robot.MovementParameter && parameter.type == AnimatorControllerParameterType.Bool))
                     report.Error("ANIMATOR_PARAMETER", "Animator Controller saknar bool-parametern '" + robot.MovementParameter + "'.");
                 AnimationClip[] clips = animator.runtimeAnimatorController.animationClips.Where(clip => clip != null).Distinct().ToArray();
-                if (clips.Length < 2) report.Error("ANIMATION_CLIPS", "Animator Controller behöver minst två tilldelade klipp: vila och rörelse.");
-                foreach (AnimationClip clip in clips)
-                    if (!clip.isLooping) report.Warn("ANIMATION_LOOP", "Klippet '" + clip.name + "' loopar inte. Kontrollera om det är avsiktligt.");
+                if (clips.Length < 3) report.Error("ANIMATION_CLIPS", "Inlämning 3 behöver minst tre olika tilldelade klipp: Idle1, Idle2 och Move.");
             }
+            report.Warn("MANUAL_ANIMATION", "Provkör Idle1 och Move som loopar samt slumpad Idle2 som spelas en gång och återgår till Idle1. Rörelse ska avbryta båda vilolägena. Klippens roller, övergångar och slumpningen kontrolleras manuellt.");
+        }
 
+        private static void ValidateStandardController(GameObject root, MyRobotController robot, RobotExportReport report)
+        {
             AudioSource audio = robot.AudioSource != null ? robot.AudioSource : root.GetComponentInChildren<AudioSource>(true);
-            if (audio == null || robot.Sound == null)
-                report.Error("SOUND", "Tilldela Audio Source och ett ljudklipp i robotens Inspector.");
-            else if (!BelongsTo(audio.transform, root)) report.Error("AUDIO_REFERENCE", "Audio Source måste tillhöra roboten.");
+            if (audio != null && !BelongsTo(audio.transform, root)) report.Error("AUDIO_REFERENCE", "Audio Source måste tillhöra roboten.");
+            if (robot.Sound != null && audio == null)
+                report.Warn("SOUND", "Ett frivilligt ljudklipp är valt men saknar Audio Source.");
             if (audio != null && audio.playOnAwake)
                 report.Warn("AUDIO_AUTOPLAY", "Audio Source har Play On Awake. Kontrollera att lätet ska spelas vid skapandet.");
         }
@@ -167,16 +169,18 @@ namespace DV1744.Editor
         {
             bool hasBounds = false;
             Bounds bounds = new Bounds();
-            foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>(true))
+            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
-                if (filter.sharedMesh == null)
+                MeshFilter filter = renderer.GetComponent<MeshFilter>();
+                Mesh mesh = renderer is SkinnedMeshRenderer skinned ? skinned.sharedMesh : filter != null ? filter.sharedMesh : null;
+                if (!(renderer is MeshRenderer) && !(renderer is SkinnedMeshRenderer)) continue;
+                if (mesh == null)
                 {
-                    report.Error("MESH", "Saknad mesh på " + filter.name + ".");
+                    report.Error("MESH", "Saknad mesh på " + renderer.name + ".");
                     continue;
                 }
-                if (filter.GetComponent<MeshRenderer>() == null) continue;
-                Bounds meshBounds = filter.sharedMesh.bounds;
-                Matrix4x4 toRoot = root.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                Bounds meshBounds = renderer is SkinnedMeshRenderer skin ? skin.localBounds : mesh.bounds;
+                Matrix4x4 toRoot = root.transform.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
                 for (int corner = 0; corner < 8; corner++)
                 {
                     Vector3 point = meshBounds.center + Vector3.Scale(meshBounds.extents,
@@ -196,7 +200,7 @@ namespace DV1744.Editor
                 report.Warn("GROUND_GAP", "Roboten svävar över rotens marknivå Y = 0.");
             if (Mathf.Abs(bounds.center.x) > 0.05f || Mathf.Abs(bounds.center.z) > 0.05f)
                 report.Warn("CENTER", "Geometrin ligger inte centrerad kring rotens X/Z. Kontrollera placeringen på en ruta.");
-            report.Warn("MANUAL_ANIMATION", "Storleken gäller grundposen. Provkör Idle, Walk och ljud; kontrollera hjulvarv och animerade utslag manuellt.");
+            report.Warn("MANUAL_GEOMETRY", "Måtten gäller grundposen och rendererns bounds. Kontrollera modell, UV, texturering, skala och eventuella animerade utslag visuellt.");
         }
 
         private static void CollectAssets(string prefabPath, string studentId, RobotExportReport report)

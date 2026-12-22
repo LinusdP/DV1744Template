@@ -25,7 +25,7 @@ public abstract class RobotBase : MonoBehaviour, IRobot
     [Min(0f)]
     public float turnSpeed = 120.0f;
 
-    [Header("Creature Settings")]
+    [Header("Robot Settings")]
     [SerializeField] private FoodType favoriteFood = FoodType.Choose;
     public Transform holdPoint;
 

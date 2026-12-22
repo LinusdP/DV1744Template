@@ -1,13 +1,15 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CharacterController), typeof(PlayerInput))]
 public class MyRobotController : RobotBase
 {
     [Header("Identity")]
-    [SerializeField] private string creatureName = "Mini";
+    [FormerlySerializedAs("creatureName")]
+    [SerializeField] private string robotName = "Mini";
 
     [Header("Animation")]
     [SerializeField] private Animator animator;
@@ -123,7 +125,7 @@ public class MyRobotController : RobotBase
         if (isPlayerControlled) MakeSound();
     }
 
-    public override string GetName() => creatureName?.Trim() ?? string.Empty;
+    public override string GetName() => robotName?.Trim() ?? string.Empty;
 
     public override void Idle() => SetMoving(false);
 

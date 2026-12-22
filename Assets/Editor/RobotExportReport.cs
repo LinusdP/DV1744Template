@@ -5,6 +5,12 @@ using UnityEngine;
 
 namespace DV1744.Editor
 {
+    public enum RobotExportStage
+    {
+        ModelAndMaterials = 2,
+        AnimatedRobot = 3
+    }
+
     [Serializable]
     public sealed class RobotExportIssue
     {
@@ -23,6 +29,7 @@ namespace DV1744.Editor
     [Serializable]
     public sealed class RobotExportReport
     {
+        public RobotExportStage stage;
         public List<RobotExportIssue> issues = new List<RobotExportIssue>();
         public List<string> assetPaths = new List<string>();
         public List<string> packageDependencies = new List<string>();
