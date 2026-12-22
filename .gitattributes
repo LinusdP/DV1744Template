@@ -169,4 +169,4 @@ Packages/packages-lock.json linguist-generated
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
 
-Assets/Environment/Terrain/CreatureTerrain.asset binary -eol
+Assets/Environment/Terrain/RobotTerrain.asset binary -eol
