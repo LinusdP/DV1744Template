@@ -4,8 +4,8 @@ Unity **6000.7.0f1**, URP **17.7.0**, Input System **6.7.0**. Mallen är en grun
 
 ## Börja här
 
-1. Klona med Git LFS installerat och kör `git lfs pull` innan Unity öppnas.
-2. Öppna `Assets/Scenes/Template.unity` med rätt Unity-version.
+1. Hämta [studentmallen som ZIP](https://github.com/LinusdP/DV1744Template/archive/refs/tags/v1.0.0.zip) och packa upp den.
+2. Lägg till den uppackade projektmappen i Unity Hub och öppna projektet med **Unity 6000.7.0f1**. Öppna sedan `Assets/Scenes/Template.unity` i Unity.
 3. Arbeta med egna resurser i `Assets/Robots/<student-ID>/`. **DV1744 → Robotexport → Skapa studentmapp** skapar mappar för modeller, material, texturer, animationer, ljud, prefabs och skript.
 4. Bygg roboten med en stabil rot och modellen som barn. Grundposens geometri ska rymmas inom 1 × 1 × 1 Unity-enheter, med marknivå vid rotens Y = 0. Sparad prefab ska ha position/rotation noll och skala ett.
 5. Alla animationer skapas i Maya och importeras som FBX. Exportverktyget skapar inga studentanimationer.
@@ -16,7 +16,7 @@ I styrworkshopen skriver du ett eget skript som ärver `RobotBase` och lägger d
 
 I interaktionsworkshopen använder du `IPickable` som grund för egna föremål. Bygg trigger, koppla Interact till att plocka upp och släppa, och placera ett eget HoldPoint på roboten. Startscenen har en Main Camera som du kan använda när du testar och bygga vidare på i kameramomentet.
 
-Spelklocka, dag/natt och SoundEffect finns som komponenter att undersöka och använda när kursmomentet kommer. De behöver placeras och kopplas för studentens egen scen. Egen värld, bostad, ljussättning, ljudmiljö, UI och spelflöde byggs vidare under kursen.
+Startscenen har en fast Directional Light för dagsljus. `GameClock` och `SoundEffect` finns som fristående komponenter att använda under kursen.
 
 ## Terrain och färgpalett
 
@@ -62,7 +62,7 @@ Rapporten sparas som `Assets/RobotExportReports/<ID>/Assignment2RobotExportInfo.
 
 Källor och licenser samlas i [Assets/Credits.txt](Assets/Credits.txt). Lägg till titel, upphovsperson, direkt källa, licens/version/länk, projektfil, bearbetning och användning för varje ny extern resurs. Ange egna resurser som egna. För robotleveransen samlas uppgifterna även i studentmappens Credits.txt. Credits kan senare visas i startmenyn genom en TextAsset.
 
-Git ska innehålla Assets med `.meta`, Packages och ProjectSettings. Library, Temp, Logs, UserSettings och genererade lösningsfiler ignoreras. Binära modeller, ljud och bilder använder Git LFS. Vid flytt till ett nytt remote behöver även befintliga LFS-objekt laddas upp; enbart Git-committar räcker inte.
+Git ska innehålla Assets med `.meta`, Packages och ProjectSettings. Library, Temp, Logs, UserSettings och genererade lösningsfiler ignoreras. Från v1.0.0 lagras mallens modeller, ljud och bilder direkt i Git. Studenter kan använda den taggade ZIP-filen direkt från Unity Hub efter uppackning.
 
 ## Kontroll före utdelning
 

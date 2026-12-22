@@ -439,7 +439,6 @@ GameObject:
   - component: {fileID: 410087041}
   - component: {fileID: 410087040}
   - component: {fileID: 410087042}
-  - component: {fileID: 410087043}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -556,27 +555,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!114 &410087043
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 410087039}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3f534c5abbff40af8b1afab7603c9359, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  clock: {fileID: 1800000003}
-  sunYaw: -30
-  daylightIntensity: 2
-  middaySunColor: {r: 1, g: 0.96, b: 0.85, a: 1}
-  horizonSunColor: {r: 1, g: 0.45, b: 0.25, a: 1}
-  dayAmbientColor: {r: 0.45, g: 0.55, b: 0.65, a: 1}
-  nightAmbientColor: {r: 0.025, g: 0.035, b: 0.07, a: 1}
-  daySkyExposure: 1.3
-  nightSkyExposure: 0.02
 --- !u!4 &508086925 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6187305dc718e6d46a173edeb2e085c8, type: 3}
@@ -933,55 +911,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.11125541, y: 0.37645894, z: 0.11068046}
   m_Center: {x: -0.00021529198, y: 0.18822947, z: -0.005262792}
---- !u!1 &1800000001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1800000002}
-  - component: {fileID: 1800000003}
-  m_Layer: 0
-  m_Name: GameClock
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1800000002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1800000001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1800000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1800000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 094b737074274d299866132c0431b820, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  dayLengthSeconds: 120
-  startHour: 8
-  paused: 0
-  showDebugClock: 1
-  totalHours: 0
 --- !u!1001 &1932188470
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1177,5 +1106,4 @@ SceneRoots:
   - {fileID: 410087041}
   - {fileID: 832575519}
   - {fileID: 976147332}
-  - {fileID: 1800000002}
   - {fileID: 2110319207}
