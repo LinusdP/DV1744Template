@@ -61,7 +61,7 @@ namespace DV1744.Editor
             {
                 assignment = (int)stage,
                 manualCheck = stage == RobotExportStage.AnimatedRobot
-                    ? "Provkör Idle1/Move-loopar, slumpad Idle2 en gång med återgång, avbrott vid rörelse samt geometri under animation. Ljud är frivilligt."
+                    ? "Provkör framåt, bakåt, sväng och stopp. Kontrollera Idle1/Move-loopar, slumpad Idle2 en gång med återgång, avbrott vid rörelse samt geometri under animation. Ljud är frivilligt."
                     : "Kontrollera egen modell, UV, texturer, material, skala och prefab. Blockoutens två scener och Maya-underlag lämnas in separat.",
                 studentId = studentId,
                 unityVersion = Application.unityVersion,

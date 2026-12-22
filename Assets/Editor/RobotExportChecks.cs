@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using DV1744.Tests;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -41,14 +42,13 @@ namespace DV1744.Editor
                 Require(File.Exists(modelOutput) && new FileInfo(modelOutput).Length > 0, "Modellpaketet skapas.");
                 string modelManifest = File.ReadAllText("Assets/RobotExportReports/" + id + "/Assignment2RobotExportInfo.json");
                 Require(modelManifest.Contains("\"assignment\": 2"), "Modellrapporten anger inlämning 2.");
-                root.AddComponent<CharacterController>();
-                var animator = root.AddComponent<Animator>();
+                var animator = body.AddComponent<Animator>();
                 var controller = AnimatorController.CreateAnimatorControllerAtPath(folder + "/Test.controller");
                 controller.AddParameter("isMoving", AnimatorControllerParameterType.Bool);
                 foreach (string clipName in new[] { "Idle1", "Idle2", "Move" })
                 {
                     var clip = new AnimationClip { name = clipName };
-                    AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("Body", typeof(Transform), "m_LocalPosition.y"),
+                    AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Transform), "m_LocalPosition.y"),
                         AnimationCurve.Linear(0f, 0.2f, 1f, 0.2f));
                     var settings = AnimationUtility.GetAnimationClipSettings(clip);
                     settings.loopTime = clipName != "Idle2";
@@ -63,21 +63,17 @@ namespace DV1744.Editor
                 AssetDatabase.ImportAsset(folder + "/Test.wav", ImportAssetOptions.ForceSynchronousImport);
                 File.WriteAllText(folder + "/Credits.txt", "Exporttestets eget syntetiska testljud. Ingen extern ljudkälla.");
                 AssetDatabase.ImportAsset(folder + "/Credits.txt", ImportAssetOptions.ForceSynchronousImport);
-                var robot = root.AddComponent<MyRobotController>();
-                var playerInput = root.GetComponent<PlayerInput>();
+                var robot = root.AddComponent<RobotExportFixture>();
+                var playerInput = root.AddComponent<PlayerInput>();
                 playerInput.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Input/RobotActions.inputactions");
                 playerInput.defaultActionMap = "Player";
-                robot.isPlayerControlled = false;
                 var serialized = new SerializedObject(robot);
                 serialized.FindProperty("favoriteFood").intValue = (int)FoodType.Banan;
                 serialized.FindProperty("robotName").stringValue = "Export test";
-                serialized.FindProperty("animator").objectReferenceValue = animator;
-                serialized.FindProperty("audioSource").objectReferenceValue = audio;
-                serialized.FindProperty("sound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(folder + "/Test.wav");
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 var effect = root.AddComponent<SoundEffect>();
                 var effectSettings = new SerializedObject(effect);
-                effectSettings.FindProperty("clip").objectReferenceValue = robot.Sound;
+                effectSettings.FindProperty("clip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(folder + "/Test.wav");
                 effectSettings.FindProperty("credits").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(folder + "/Credits.txt");
                 effectSettings.ApplyModifiedPropertiesWithoutUndo();
                 GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
@@ -88,13 +84,14 @@ namespace DV1744.Editor
                 Require(Mathf.Abs(valid.size.z - 0.8f) < 0.001f, "Geometrins rotlokala mått.");
                 Require(valid.assetPaths.Contains(folder + "/Credits.txt"), "Studentens Credits följer med i resurslistan.");
                 Require(AssetDatabase.GetDependencies(prefabPath, true).Contains(folder + "/Credits.txt"), "SoundEffect refererar till sin Credits-text.");
-                Require(!valid.issues.Any(issue => issue.code == "ANIMATION_LOOP"), "Idle2 får spelas en gång.");
+                Require(valid.assetPaths.Contains(AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(robot))),
+                    "Prefabens eget robotskript följer med.");
 
                 CheckRejection(prefabPath, id, "NAME", test => SetProperty(test, "robotName", property => property.stringValue = " "));
+                CheckRejection(prefabPath, id, "ROBOT_ROOT", test => UnityEngine.Object.DestroyImmediate(test.GetComponent<RobotBase>()));
+                CheckRejection(prefabPath, id, "DISABLED_ROBOT", test => test.GetComponent<RobotBase>().enabled = false);
                 CheckAcceptance(prefabPath, id, test =>
                 {
-                    SetProperty(test, "sound", property => property.objectReferenceValue = null);
-                    SetProperty(test, "audioSource", property => property.objectReferenceValue = null);
                     UnityEngine.Object.DestroyImmediate(test.GetComponent<SoundEffect>());
                     UnityEngine.Object.DestroyImmediate(test.GetComponent<AudioSource>());
                 }, "Ljud är frivilligt i inlämning 3.");
@@ -104,13 +101,12 @@ namespace DV1744.Editor
                     twoClips.AddParameter("isMoving", AnimatorControllerParameterType.Bool);
                     twoClips.AddMotion(AssetDatabase.LoadAssetAtPath<AnimationClip>(folder + "/Idle1.anim"));
                     twoClips.AddMotion(AssetDatabase.LoadAssetAtPath<AnimationClip>(folder + "/Move.anim"));
-                    test.GetComponent<Animator>().runtimeAnimatorController = twoClips;
+                    test.GetComponentInChildren<Animator>().runtimeAnimatorController = twoClips;
                 });
                 CheckRejection(prefabPath, id, "SIZE", test => test.transform.Find("Body").localScale = new Vector3(2f, 0.4f, 0.8f));
                 CheckRejection(prefabPath, id, "SCENE_COMPONENT", test => test.AddComponent<Camera>());
-                CheckRejection(prefabPath, id, "ANIMATOR_PARAMETER", test => SetProperty(test, "movementParameter", property => property.stringValue = "missing"));
-                CheckRejection(prefabPath, id, "CHARACTER_CONTROLLER", test => test.GetComponent<CharacterController>().enabled = false);
-                CheckRejection(prefabPath, id, "RIGIDBODY", test => test.AddComponent<Rigidbody>());
+                CheckRejection(prefabPath, id, "ANIMATOR", test => test.GetComponentInChildren<Animator>().enabled = false);
+                CheckAcceptance(prefabPath, id, test => test.AddComponent<Rigidbody>(), "Rigidbody är ett giltigt val av rörelsekomponent.");
                 CheckRejection(prefabPath, id, "PLAYER_INPUT", test => test.GetComponent<PlayerInput>().actions = null);
                 Require(!RobotValidator.Validate(prefab, "../bad").CanExport, "Ogiltigt student-ID ska stoppas.");
 
@@ -120,7 +116,7 @@ namespace DV1744.Editor
                 Require(!exported.assetPaths.Any(path => path.Contains("/Editor/") || path.EndsWith(".unity")), "Exporten tar inte med editorverktyg eller scener.");
                 Require(exported.assetPaths.Contains(folder + "/Credits.txt"), "Studentens Credits följer med i exporten.");
                 Require(File.ReadAllText("Assets/RobotExportReports/" + id + "/Assignment3RobotExportInfo.json").Contains("\"assignment\": 3"), "Animationsrapporten anger inlämning 3.");
-                Debug.Log("ROBOT_EXPORT_CHECKS_PASSED: båda exportlägena, frivilligt ljud, tre klipp, Credits och avvisningsfall. Paket för provimport: " + modelOutput + " och " + output);
+                Debug.Log("ROBOT_EXPORT_CHECKS_PASSED: båda exportlägena, egen RobotBase utan Character Controller, valfri Rigidbody, tre klipp, frivilligt ljud och Credits. Paket för provimport: " + modelOutput + " och " + output);
             }
             finally
             {
@@ -165,7 +161,7 @@ namespace DV1744.Editor
 
         private static void SetProperty(GameObject root, string name, Action<SerializedProperty> set)
         {
-            var serialized = new SerializedObject(root.GetComponent<MyRobotController>());
+            var serialized = new SerializedObject(root.GetComponent<RobotBase>());
             set(serialized.FindProperty(name));
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }

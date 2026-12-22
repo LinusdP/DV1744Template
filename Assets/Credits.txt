@@ -8,7 +8,7 @@ Keep source and license information with each resource added to the project.
 ----------------
 TERRAIN PALETTE
 ----------------
-Grass, Dirt, Rock and Sand: solid-color textures generated for this course template.
+Grass, Dirt, Rock, Sand, Snow and Water: solid-color textures generated for this course template.
 Project location: Assets/Environment/Textures/
 No external image source was used. Added 2026-12-22.
 

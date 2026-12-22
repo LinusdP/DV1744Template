@@ -23,12 +23,6 @@ namespace DV1744.Editor
                 window.prefab = selected;
         }
 
-        public static void OpenFor(GameObject selectedPrefab)
-        {
-            Open();
-            GetWindow<RobotExportWindow>().prefab = selectedPrefab;
-        }
-
         private void OnFocus() { report = null; }
 
         private void OnGUI()
@@ -44,7 +38,7 @@ namespace DV1744.Editor
             if (EditorGUI.EndChangeCheck()) report = null;
             EditorGUILayout.HelpBox(stage == RobotExportStage.ModelAndMaterials
                 ? "Modellprefab och material. Animation, styrskript och ljud krävs inte. Maya-filer, processdokumentation och Unity-blockoutens två scener lämnas in separat."
-                : "Spelbar robot med Idle1, Idle2 och Move. Ljud är frivilligt. Provkör loopar, slumpning och övergångar manuellt.", MessageType.Info);
+                : "Robot med eget styrskript, Idle1, Idle2 och Move. Rörelsekomponent väljer du själv. Provkör styrning och animation i Play Mode.", MessageType.Info);
 
             using (new EditorGUI.DisabledScope(!RobotValidator.IsValidStudentId(studentId)))
             {
@@ -92,7 +86,7 @@ namespace DV1744.Editor
             if (source == null || EditorUtility.IsPersistent(source)
                 || (stage == RobotExportStage.AnimatedRobot && robot == null))
             {
-                EditorUtility.DisplayDialog("Markera din robot", "Markera modellens rot i Hierarchy. Inlämning 3 behöver dessutom en RobotBase-komponent på roten.", "OK");
+                EditorUtility.DisplayDialog("Markera din robot", "Markera robotens rot i Hierarchy. För inlämning 3 ska ditt styrskript som ärver RobotBase sitta på roten.", "OK");
                 return;
             }
             RobotStudentFolder();

@@ -10,11 +10,11 @@ Unity **6000.7.0f1**, URP **17.7.0**, Input System **6.7.0**. Mallen är en grun
 4. Bygg roboten med en stabil rot och modellen som barn. Grundposens geometri ska rymmas inom 1 × 1 × 1 Unity-enheter, med marknivå vid rotens Y = 0. Sparad prefab ska ha position/rotation noll och skala ett.
 5. Alla animationer skapas i Maya och importeras som FBX. Exportverktyget skapar inga studentanimationer.
 
-Använd `RobotBase`, `IRobot` och `MyRobotController` som gemensam grund när styrningen kopplas in. `MyRobotController` använder Character Controller och Player Input på roten. Rigidbody ska inte finnas på samma rot. Animator och visuella delar kan ligga under roten; kamera och Audio Listener hör till scenen.
+I styrworkshopen skriver du ett eget skript som ärver `RobotBase` och lägger det på robotens rot. Basklassen ger roboten namn, valfri favoritmat och gemensamma anrop för vila, rörelse och ljud. Fyll i `Idle()`, `Run()` och `MakeSound()` när du kopplar in dina egna reaktioner. `Walk()` anropar redan `Run()`. Animator och modell kan ligga på barnobjekt. Kamera och Audio Listener hör till scenen.
 
-`Assets/Input/RobotActions.inputactions` innehåller actions i kartan `Player`: Move, Look, MakeSound och Interact. Tilldela den till Player Input med Default Action Map **Player**. Tangentbord/mus och gamepad kan använda samma actions. Kontrollera kapselns höjd, radie och centrum mot den egna modellen. `movementParameter` är normalt **isMoving** och ska motsvara en bool-parameter i studentens Animator Controller.
+`Assets/Input/RobotActions.inputactions` innehåller Move, Look, MakeSound och Interact i kartan `Player`. Tilldela den till Player Input med Default Action Map **Player**. Läs Move som en `Vector2` för tangentbord och handkontroll. Börja på ett plant golv där Y i indata styr framåt och bakåt och X svänger roboten. Sätt hastighet och svänghastighet i ditt skript. Välj rörelsekomponent när du vet vad roboten behöver för markkontakt och kollisioner.
 
-Baskoden innehåller stöd för Interact, ett aktuellt `IPickable` och `holdPoint`. Den förutsätter pickup-områden som inte överlappar. Det finns ingen färdig pickup-uppgift att lämna in: egna föremål, reaktioner och presentation byggs under arbetet. För Character Controller används triggerhändelser för områden och `OnControllerColliderHit` för fysisk kontakt.
+I interaktionsworkshopen använder du `IPickable` som grund för egna föremål. Bygg trigger, koppla Interact till att plocka upp och släppa, och placera ett eget HoldPoint på roboten. Startscenen har en Main Camera som du kan använda när du testar och bygga vidare på i kameramomentet.
 
 Spelklocka, dag/natt och SoundEffect finns som komponenter att undersöka och använda när kursmomentet kommer. De behöver placeras och kopplas för studentens egen scen. Egen värld, bostad, ljussättning, ljudmiljö, UI och spelflöde byggs vidare under kursen.
 
@@ -30,8 +30,10 @@ Under **Paint Terrain → Paint Texture** finns dessa lager i ordning:
 | Dirt | Brun jord och stigar |
 | Rock | Grå sten och berg |
 | Sand | Ljus sand och stränder |
+| Snow | Ljust kallvit snö |
+| Water | Blå färg för att markera vattenområden |
 
-Varje lager har en egen enfärgad PNG i `Assets/Environment/Textures/`, så färgerna syns även i paletten. Tint är vit, Metallic 0 och Smoothness 0 med konstant källa. Texturerna ger en enkel stiliserad grund. Egna texturer och normal maps kan kopplas in senare. Lagrens GUID:er, ordning och befintlig terrängmålning har behållits.
+Varje lager har en egen enfärgad PNG i `Assets/Environment/Textures/`, så färgerna syns även i paletten. Tint är vit, Metallic 0 och Smoothness 0 med konstant källa. Egna texturer och normal maps kan kopplas in senare. Använd **Water** för att markera en planerad sjö eller bäck i blockouten. Lägg till en separat vattenyta när miljön utvecklas.
 
 För en **ny tom terräng**: sätt Width/Length till 100, Terrain Height till 50 och Transform Y till −10. Välj **Set Height**, **Local**, **Height 10**, **Flatten Tile** innan skulptering. Flatten Tile tar bort befintliga former. Träd, stenar och andra miljöobjekt kan sedan placeras manuellt för att iscensätta miljön.
 
@@ -42,11 +44,11 @@ För en **ny tom terräng**: sätt Width/Length till 100, Terrain Height till 50
 | Exportläge | Automatisk kontroll |
 | --- | --- |
 | **2 – Modell och material** | Modellprefab, rottransform, geometri, storlek, marknivå, material och referenser. RobotBase, Character Controller, Player Input, animation och ljud krävs inte. |
-| **3 – Animerad robot** | Samma grundkontroller samt aktiv RobotBase, namn, Character Controller, Player Input med Player/Move, Animator Controller, avstängd root motion och minst tre olika tilldelade klipp: Idle1, Idle2 och Move. Standardkontrollerns rörelseparameter ska vara en bool. |
+| **3 – Animerad robot** | Samma grundkontroller samt ett aktivt eget styrskript som ärver RobotBase, namn, Player Input med Player/Move, en aktiv Animator med Animator Controller, avstängd root motion och minst tre olika tilldelade klipp. Du väljer rörelsekomponent själv. |
 
 Ljud är frivilligt i båda lägena. Favoritmat är tillgänglig metadata och inget exportkrav. Riggning/skinning är en valfri fördjupning och blockeras inte av exporten. Storlekskontrollen använder meshens eller rendererns bounds i grundposen; den ersätter inte visuell kontroll av en riggad/animerad modell.
 
-För inlämning 3 provkörs följande manuellt: Idle1 och Move loopar, Idle2 väljs med slumpat intervall under vila, spelas en gång och återgår till Idle1. Rörelse ska avbryta båda vilolägena. Verktyget kan räkna klippen men verifierar inte deras innehåll, slumpning eller övergångar.
+För inlämning 3 ska roboten gå att provköra i Play Mode. Kontrollera framåt, bakåt, sväng och stopp. Idle1 och Move ska loopa. Idle2 väljs med slumpat intervall under vila, spelas en gång och återgår till Idle1. Rörelse ska avbryta båda vilolägena. Provkörningen behövs för att bedöma styrning, klippens roller, slumpning och övergångar.
 
 Välj **Kontrollera robot**, rätta felen och läs varningarna. Granska **Resurser som följer med**. Exportera `.unitypackage` utanför Assets och provimportera paketet i en ren kopia av samma mall.
 
